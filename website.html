@@ -1,0 +1,1053 @@
+
+index.html
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Readify - Online Book Reading Website</title>
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#007AFF', // Apple-esque blue
+                        accent: '#34C759', // Apple-esque green
+                        surface: '#F2F2F7', // Light gray background
+                        dark: '#1C1C1E', // Dark text
+                    },
+                    fontFamily: {
+                        sans: ['-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', 'Helvetica', 'Arial', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom Styles & Animations */
+        body {
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        /* Smooth section transitions */
+        .page-section {
+            display: none;
+            animation: fadeIn 0.4s ease-in-out;
+        }
+        .page-section.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Hero Background Crossfade */
+        .hero-bg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-size: cover;
+            background-position: center;
+            opacity: 0;
+            transition: opacity 1.5s ease-in-out;
+            z-index: 0;
+        }
+        .hero-bg.active {
+            opacity: 1;
+        }
+        .hero-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to bottom, rgba(0,0,0,0.3), rgba(0,0,0,0.7));
+            z-index: 1;
+        }
+        .hero-content {
+            position: relative;
+            z-index: 2;
+        }
+
+        /* Book Card Hover Effect */
+        .book-card {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .book-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Reader Dark Mode Styles */
+        .reader-dark {
+            background-color: #1a1a1a;
+            color: #e0e0e0;
+        }
+        .reader-dark .reader-toolbar {
+            background-color: #2d2d2d;
+            border-bottom-color: #404040;
+        }
+        .reader-dark .reader-btn {
+            color: #e0e0e0;
+        }
+        .reader-dark .reader-btn:hover {
+            background-color: #404040;
+        }
+
+        /* Hide scrollbar for category list on mobile */
+        .hide-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .hide-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="bg-surface text-dark font-sans flex flex-col min-h-screen">
+
+    <!-- Navigation -->
+    <nav class="bg-white/80 backdrop-blur-md sticky top-0 z-50 border-b border-gray-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <!-- Logo -->
+                <div class="flex items-center cursor-pointer" onclick="navigate('home')">
+                    <i class="fa-solid fa-book-open-reader text-primary text-2xl mr-2"></i>
+                    <span class="font-bold text-xl tracking-tight">Readify</span>
+                </div>
+
+                <!-- Desktop Menu -->
+                <div class="hidden md:flex items-center space-x-8">
+                    <a href="#" onclick="navigate('home')" class="text-gray-600 hover:text-primary font-medium transition-colors">Home</a>
+                    <a href="#" onclick="navigate('books')" class="text-gray-600 hover:text-primary font-medium transition-colors">Books</a>
+                    <a href="#" onclick="navigate('categories')" class="text-gray-600 hover:text-primary font-medium transition-colors">Categories</a>
+                    <a href="#" onclick="navigate('about')" class="text-gray-600 hover:text-primary font-medium transition-colors">About</a>
+                    <a href="#" onclick="navigate('contact')" class="text-gray-600 hover:text-primary font-medium transition-colors">Contact</a>
+                </div>
+
+                <!-- Social Icons -->
+                <div class="hidden md:flex items-center space-x-4">
+                    <a href="#" class="text-gray-400 hover:text-primary transition-colors"><i class="fa-brands fa-instagram text-lg"></i></a>
+                    <a href="#" class="text-gray-400 hover:text-dark transition-colors"><i class="fa-brands fa-x-twitter text-lg"></i></a>
+                    <a href="#" class="text-gray-400 hover:text-primary transition-colors"><i class="fa-brands fa-facebook text-lg"></i></a>
+                </div>
+
+                <!-- Mobile Menu Button -->
+                <div class="flex items-center md:hidden">
+                    <button id="mobile-menu-btn" class="text-gray-600 hover:text-primary focus:outline-none">
+                        <i class="fa-solid fa-bars text-2xl"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mobile Menu (Hidden by default) -->
+        <div id="mobile-menu" class="hidden md:hidden bg-white border-t border-gray-100">
+            <div class="px-2 pt-2 pb-3 space-y-1 sm:px-3">
+                <a href="#" onclick="navigate('home'); toggleMobileMenu()" class="block px-3 py-2 text-gray-700 font-medium hover:bg-gray-50 rounded-md">Home</a>
+                <a href="#" onclick="navigate('books'); toggleMobileMenu()" class="block px-3 py-2 text-gray-700 font-medium hover:bg-gray-50 rounded-md">Books</a>
+                <a href="#" onclick="navigate('categories'); toggleMobileMenu()" class="block px-3 py-2 text-gray-700 font-medium hover:bg-gray-50 rounded-md">Categories</a>
+                <a href="#" onclick="navigate('about'); toggleMobileMenu()" class="block px-3 py-2 text-gray-700 font-medium hover:bg-gray-50 rounded-md">About</a>
+                <a href="#" onclick="navigate('contact'); toggleMobileMenu()" class="block px-3 py-2 text-gray-700 font-medium hover:bg-gray-50 rounded-md">Contact</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content Area -->
+    <main class="flex-grow">
+
+        <!-- 1. HOME PAGE -->
+        <section id="home" class="page-section active">
+            <!-- Hero Section -->
+            <div class="relative h-[80vh] min-h-[500px] flex items-center justify-center overflow-hidden bg-gray-900">
+                <!-- Background Slider Images -->
+                <div class="hero-bg active" style="background-image: url('https://images.unsplash.com/photo-1507842217343-583bb7270b66?q=80&w=2000&auto=format&fit=crop');"></div>
+                <div class="hero-bg" style="background-image: url('https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?q=80&w=2000&auto=format&fit=crop');"></div>
+                <div class="hero-bg" style="background-image: url('https://images.unsplash.com/photo-1481627834876-b7833e8f5570?q=80&w=2000&auto=format&fit=crop');"></div>
+                
+                <div class="hero-overlay"></div>
+
+                <div class="hero-content text-center px-4 max-w-3xl mx-auto">
+                    <h1 class="text-4xl md:text-6xl font-bold text-white mb-4 tracking-tight drop-shadow-lg">Welcome to Readify</h1>
+                    <p class="text-xl md:text-2xl text-gray-200 mb-8 drop-shadow-md">Read books online easily. Discover your next favorite story.</p>
+                    
+                    <div class="flex flex-col sm:flex-row justify-center gap-4 mb-12">
+                        <button onclick="navigate('books')" class="bg-primary hover:bg-blue-700 text-white font-medium py-3 px-8 rounded-full shadow-lg transition-all transform hover:scale-105">
+                            Explore Books
+                        </button>
+                        <button onclick="navigate('categories')" class="bg-white hover:bg-gray-100 text-dark font-medium py-3 px-8 rounded-full shadow-lg transition-all transform hover:scale-105">
+                            Browse Categories
+                        </button>
+                    </div>
+
+                    <!-- Search Bar -->
+                    <div class="relative max-w-xl mx-auto">
+                        <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                            <i class="fa-solid fa-magnifying-glass text-gray-400"></i>
+                        </div>
+                        <input type="text" id="hero-search" placeholder="Search for books or authors..." 
+                            class="w-full py-4 pl-12 pr-4 text-gray-900 bg-white rounded-full focus:outline-none focus:ring-2 focus:ring-primary shadow-xl text-lg">
+                        <button onclick="executeSearch()" class="absolute inset-y-1 right-1 bg-primary text-white rounded-full px-6 hover:bg-blue-700 transition-colors font-medium">
+                            Search
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Featured Section (Quick look) -->
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+                <div class="flex justify-between items-end mb-8">
+                    <div>
+                        <h2 class="text-3xl font-bold text-dark">Trending Now</h2>
+                        <p class="text-gray-500 mt-2">Most popular reads this week.</p>
+                    </div>
+                    <button onclick="navigate('books')" class="text-primary font-medium hover:underline flex items-center">
+                        View All <i class="fa-solid fa-arrow-right ml-2 text-sm"></i>
+                    </button>
+                </div>
+                <div id="trending-grid" class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-6">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. BOOKS PAGE -->
+        <section id="books" class="page-section bg-surface py-12">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex flex-col md:flex-row justify-between items-center mb-8 gap-4">
+                    <h2 class="text-3xl font-bold text-dark" id="books-page-title">All Books</h2>
+                    
+                    <!-- Filters & Search -->
+                    <div class="flex w-full md:w-auto gap-2">
+                        <div class="relative w-full md:w-64">
+                            <i class="fa-solid fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                            <input type="text" id="books-search" placeholder="Search..." class="w-full pl-10 pr-4 py-2 rounded-lg border border-gray-200 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary bg-white">
+                        </div>
+                        <select id="category-filter" class="px-4 py-2 rounded-lg border border-gray-200 focus:outline-none focus:border-primary bg-white text-gray-700">
+                            <option value="All">All Categories</option>
+                            <!-- Populated by JS -->
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Book Grid -->
+                <div id="all-books-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-6">
+                    <!-- Populated by JS -->
+                </div>
+                
+                <div id="no-results" class="hidden text-center py-20">
+                    <i class="fa-solid fa-book-open text-6xl text-gray-300 mb-4"></i>
+                    <h3 class="text-xl font-medium text-gray-600">No books found</h3>
+                    <p class="text-gray-400">Try adjusting your search or filters.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. BOOK DETAILS PAGE -->
+        <section id="details" class="page-section py-12 bg-white">
+            <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+                <button onclick="navigate('books')" class="text-gray-500 hover:text-primary mb-8 flex items-center transition-colors">
+                    <i class="fa-solid fa-arrow-left mr-2"></i> Back to Books
+                </button>
+
+                <div class="flex flex-col md:flex-row gap-10">
+                    <!-- Book Cover -->
+                    <div class="w-full md:w-1/3 flex-shrink-0">
+                        <img id="detail-cover" src="" alt="Book Cover" class="w-full rounded-xl shadow-2xl object-cover aspect-[2/3]">
+                    </div>
+
+                    <!-- Book Info -->
+                    <div class="w-full md:w-2/3 flex flex-col justify-center">
+                        <span id="detail-category" class="text-sm font-semibold text-primary uppercase tracking-wider mb-2"></span>
+                        <h1 id="detail-title" class="text-3xl md:text-5xl font-bold text-dark mb-2 leading-tight"></h1>
+                        <p id="detail-author" class="text-xl text-gray-600 mb-6"></p>
+                        
+                        <div class="flex items-center space-x-4 mb-6">
+                            <div class="flex text-yellow-400 text-sm" id="detail-rating">
+                                <!-- Stars -->
+                            </div>
+                            <span class="text-gray-400 text-sm">|</span>
+                            <span class="text-gray-600 text-sm font-medium"><i class="fa-regular fa-file-lines mr-1"></i> <span id="detail-pages-count"></span> Pages</span>
+                        </div>
+
+                        <div class="mb-8 bg-gray-50 p-6 rounded-2xl border border-gray-100">
+                            <h3 class="text-lg font-semibold mb-2 text-dark">Synopsis</h3>
+                            <p id="detail-summary" class="text-gray-600 leading-relaxed"></p>
+                        </div>
+
+                        <div class="flex gap-4">
+                            <button id="start-reading-btn" class="bg-primary hover:bg-blue-700 text-white font-medium py-3 px-8 rounded-full shadow-md transition-all flex items-center justify-center w-full md:w-auto">
+                                <i class="fa-solid fa-book-open-reader mr-2"></i> Start Reading
+                            </button>
+                            <button class="bg-gray-100 hover:bg-gray-200 text-gray-700 py-3 px-4 rounded-full transition-all" title="Add to Wishlist">
+                                <i class="fa-regular fa-bookmark"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. ONLINE READER PAGE -->
+        <section id="reader" class="page-section h-[calc(100vh-64px)] overflow-hidden bg-white flex flex-col transition-colors duration-300">
+            <!-- Reader Toolbar -->
+            <div class="reader-toolbar border-b border-gray-200 px-4 py-3 flex justify-between items-center bg-white z-10 shrink-0 transition-colors duration-300">
+                <div class="flex items-center space-x-4">
+                    <button onclick="exitReader()" class="reader-btn text-gray-600 hover:text-dark hover:bg-gray-100 p-2 rounded-full transition-colors" title="Exit Reader">
+                        <i class="fa-solid fa-xmark text-xl"></i>
+                    </button>
+                    <h3 id="reader-title" class="font-semibold text-sm hidden sm:block truncate max-w-[200px] md:max-w-md"></h3>
+                </div>
+                
+                <div class="flex items-center space-x-2 sm:space-x-4">
+                    <!-- Font Size Controls -->
+                    <div class="flex items-center border border-gray-200 rounded-full overflow-hidden mr-2">
+                        <button onclick="adjustFontSize(-1)" class="reader-btn px-3 py-1 text-gray-600 hover:bg-gray-100 transition-colors font-medium border-r border-gray-200">A-</button>
+                        <button onclick="adjustFontSize(1)" class="reader-btn px-3 py-1 text-gray-600 hover:bg-gray-100 transition-colors font-medium">A+</button>
+                    </div>
+                    
+                    <!-- Dark Mode Toggle -->
+                    <button onclick="toggleDarkMode()" class="reader-btn text-gray-600 hover:text-dark hover:bg-gray-100 p-2 rounded-full transition-colors" title="Toggle Dark Mode">
+                        <i id="dark-mode-icon" class="fa-solid fa-moon"></i>
+                    </button>
+                    
+                    <!-- Bookmark -->
+                    <button onclick="toggleBookmark()" class="reader-btn text-gray-600 hover:text-primary hover:bg-blue-50 p-2 rounded-full transition-colors" title="Bookmark Page">
+                        <i id="bookmark-icon" class="fa-regular fa-bookmark"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Reading Area -->
+            <div class="flex-grow overflow-y-auto relative p-4 sm:p-8 md:p-12 lg:px-32 xl:px-64 scroll-smooth" id="reader-scroll-area">
+                <div id="reader-content" class="text-lg leading-relaxed text-gray-800 transition-all duration-300 max-w-3xl mx-auto font-serif">
+                    <!-- Text injected by JS -->
+                </div>
+            </div>
+
+            <!-- Reader Footer / Pagination -->
+            <div class="reader-toolbar border-t border-gray-200 px-4 py-3 flex flex-col sm:flex-row justify-between items-center bg-white z-10 shrink-0 transition-colors duration-300 gap-3">
+                <!-- Progress Bar -->
+                <div class="w-full sm:w-1/3 order-2 sm:order-none">
+                    <div class="w-full bg-gray-200 rounded-full h-1.5">
+                        <div id="reader-progress" class="bg-primary h-1.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <!-- Pagination Controls -->
+                <div class="flex items-center justify-between w-full sm:w-auto space-x-4 order-1 sm:order-none">
+                    <button id="btn-prev" onclick="changePage(-1)" class="text-gray-600 hover:text-primary disabled:opacity-50 flex items-center px-3 py-1 rounded-full hover:bg-gray-100 transition-colors">
+                        <i class="fa-solid fa-chevron-left mr-2"></i> Prev
+                    </button>
+                    <span id="page-indicator" class="text-sm font-medium text-gray-500">Page <span id="current-page">1</span> / <span id="total-pages">10</span></span>
+                    <button id="btn-next" onclick="changePage(1)" class="text-gray-600 hover:text-primary disabled:opacity-50 flex items-center px-3 py-1 rounded-full hover:bg-gray-100 transition-colors">
+                        Next <i class="fa-solid fa-chevron-right ml-2"></i>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. CATEGORIES PAGE -->
+        <section id="categories" class="page-section bg-surface py-12">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center mb-12">
+                    <h2 class="text-3xl md:text-4xl font-bold text-dark mb-4">Browse by Category</h2>
+                    <p class="text-lg text-gray-600">Find exactly what you're looking for.</p>
+                </div>
+
+                <div id="categories-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- 6. ABOUT PAGE -->
+        <section id="about" class="page-section py-16 bg-white">
+            <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+                <i class="fa-solid fa-book-open-reader text-primary text-6xl mb-6"></i>
+                <h2 class="text-3xl md:text-4xl font-bold text-dark mb-6">About Readify</h2>
+                <div class="space-y-6 text-lg text-gray-600 leading-relaxed">
+                    <p>
+                        Readify is a student-created online reading website designed to make discovering and reading books simple, elegant, and enjoyable.
+                    </p>
+                    <p>
+                        Inspired by modern design philosophies prioritizing clean typography, ample white space, and intuitive navigation, we aim to provide a distraction-free environment for book lovers.
+                    </p>
+                    <p>
+                        Whether you are exploring new worlds in fantasy, diving into history, or learning new skills in technology, Readify is your minimalist digital library. No accounts required, just pure reading.
+                    </p>
+                </div>
+                
+                <div class="mt-12 p-6 bg-gray-50 rounded-2xl border border-gray-100 inline-block text-left">
+                    <h4 class="font-bold text-dark mb-2">Project Features:</h4>
+                    <ul class="list-disc list-inside text-gray-600 space-y-1">
+                        <li>Modern UI/UX Design</li>
+                        <li>Responsive Layout</li>
+                        <li>Custom E-Reader Interface</li>
+                        <li>Dark Mode & Font Controls</li>
+                        <li>Local Storage Bookmarks</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- 7. CONTACT PAGE -->
+        <section id="contact" class="page-section py-16 bg-surface">
+            <div class="max-w-md mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center mb-10">
+                    <h2 class="text-3xl font-bold text-dark mb-4">Get in Touch</h2>
+                    <p class="text-gray-600">Have a question or suggestion? Drop us a message.</p>
+                </div>
+
+                <div class="bg-white p-8 rounded-2xl shadow-sm border border-gray-100">
+                    <form onsubmit="handleContactSubmit(event)" class="space-y-6">
+                        <div>
+                            <label for="name" class="block text-sm font-medium text-gray-700 mb-1">Name</label>
+                            <input type="text" id="name" required class="w-full px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary outline-none transition-colors">
+                        </div>
+                        <div>
+                            <label for="email" class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                            <input type="email" id="email" required class="w-full px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary outline-none transition-colors">
+                        </div>
+                        <div>
+                            <label for="message" class="block text-sm font-medium text-gray-700 mb-1">Message</label>
+                            <textarea id="message" rows="4" required class="w-full px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary outline-none transition-colors resize-none"></textarea>
+                        </div>
+                        <button type="submit" class="w-full bg-primary hover:bg-blue-700 text-white font-medium py-3 px-4 rounded-lg shadow-md transition-colors flex justify-center items-center">
+                            <span>Send Message</span> <i class="fa-solid fa-paper-plane ml-2"></i>
+                        </button>
+                    </form>
+                    <div id="contact-success" class="hidden mt-4 p-4 bg-green-50 text-accent rounded-lg text-center font-medium">
+                        Message sent successfully!
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer id="main-footer" class="bg-white border-t border-gray-200 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <!-- Brand -->
+                <div>
+                    <div class="flex items-center mb-4">
+                        <i class="fa-solid fa-book-open-reader text-primary text-2xl mr-2"></i>
+                        <span class="font-bold text-xl tracking-tight text-dark">Readify</span>
+                    </div>
+                    <p class="text-gray-500 text-sm mb-4">A simple, elegant platform to discover and read books online. Designed for students, by students.</p>
+                </div>
+                
+                <!-- Quick Links -->
+                <div>
+                    <h3 class="font-bold text-dark mb-4 uppercase tracking-wider text-sm">Quick Links</h3>
+                    <ul class="space-y-2 text-sm">
+                        <li><a href="#" onclick="navigate('home')" class="text-gray-500 hover:text-primary transition-colors">Home</a></li>
+                        <li><a href="#" onclick="navigate('books')" class="text-gray-500 hover:text-primary transition-colors">All Books</a></li>
+                        <li><a href="#" onclick="navigate('categories')" class="text-gray-500 hover:text-primary transition-colors">Categories</a></li>
+                        <li><a href="#" onclick="navigate('about')" class="text-gray-500 hover:text-primary transition-colors">About Us</a></li>
+                    </ul>
+                </div>
+
+                <!-- Socials -->
+                <div>
+                    <h3 class="font-bold text-dark mb-4 uppercase tracking-wider text-sm">Connect</h3>
+                    <div class="flex space-x-4">
+                        <a href="#" class="w-10 h-10 rounded-full bg-gray-50 flex items-center justify-center text-gray-600 hover:bg-primary hover:text-white transition-colors"><i class="fa-brands fa-instagram"></i></a>
+                        <a href="#" class="w-10 h-10 rounded-full bg-gray-50 flex items-center justify-center text-gray-600 hover:bg-dark hover:text-white transition-colors"><i class="fa-brands fa-x-twitter"></i></a>
+                        <a href="#" class="w-10 h-10 rounded-full bg-gray-50 flex items-center justify-center text-gray-600 hover:bg-primary hover:text-white transition-colors"><i class="fa-brands fa-facebook-f"></i></a>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="border-t border-gray-100 mt-8 pt-8 text-center sm:flex sm:justify-between sm:text-left">
+                <p class="text-sm text-gray-400">&copy; 2023 Readify Student Project. All rights reserved.</p>
+                <div class="mt-4 sm:mt-0 space-x-4 text-sm text-gray-400">
+                    <a href="#" class="hover:text-gray-600">Privacy</a>
+                    <a href="#" class="hover:text-gray-600">Terms</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- JavaScript Logic -->
+    <script>
+        // --- DATA MODEL ---
+        const categoriesList = [
+            { name: "Fiction", icon: "fa-book" },
+            { name: "Science", icon: "fa-flask" },
+            { name: "Technology", icon: "fa-microchip" },
+            { name: "History", icon: "fa-monument" },
+            { name: "Business", icon: "fa-briefcase" },
+            { name: "Biography", icon: "fa-user-tie" },
+            { name: "Self Help", icon: "fa-seedling" },
+            { name: "Mystery", icon: "fa-user-secret" },
+            { name: "Fantasy", icon: "fa-dragon" },
+            { name: "Romance", icon: "fa-heart" }
+        ];
+
+        // Specific Unsplash images tailored to the themes
+        const booksData = [
+            {
+                id: 1, title: "The Alchemist", author: "Paulo Coelho", category: "Fiction",
+                cover: "https://images.unsplash.com/photo-1509316785289-025f5b846b35?q=80&w=400&h=600&fit=crop", // Desert
+                rating: 4.8, pages: 163,
+                summary: "A magical story of a young Andalusian shepherd boy named Santiago who travels from his homeland in Spain to the Egyptian desert in search of a treasure buried in the Pyramids."
+            },
+            {
+                id: 2, title: "Atomic Habits", author: "James Clear", category: "Self Help",
+                cover: "https://images.unsplash.com/photo-1499750310107-5fef28a66643?q=80&w=400&h=600&fit=crop", // Minimal desk/habit
+                rating: 4.9, pages: 320,
+                summary: "No matter your goals, Atomic Habits offers a proven framework for improving--every day. James Clear reveals practical strategies that will teach you exactly how to form good habits and break bad ones."
+            },
+            {
+                id: 3, title: "Rich Dad Poor Dad", author: "Robert Kiyosaki", category: "Business",
+                cover: "https://images.unsplash.com/photo-1579621970563-ebec7560ff3e?q=80&w=400&h=600&fit=crop", // Finance/Money
+                rating: 4.6, pages: 336,
+                summary: "The story of Robert Kiyosaki and his two dads—his real father and the father of his best friend, his rich dad—and the ways in which both men shaped his thoughts about money and investing."
+            },
+            {
+                id: 4, title: "Sherlock Holmes", author: "Arthur Conan Doyle", category: "Mystery",
+                cover: "https://images.unsplash.com/photo-1587870942698-357ea113d5df?q=80&w=400&h=600&fit=crop", // Dark/Vintage/Street
+                rating: 4.7, pages: 1077,
+                summary: "The adventures of the famous consulting detective Sherlock Holmes and his friend Dr. John H. Watson as they solve complex mysteries in Victorian London."
+            },
+            {
+                id: 5, title: "A Brief History of Time", author: "Stephen Hawking", category: "Science",
+                cover: "https://images.unsplash.com/photo-1462331940025-496dfbfc7564?q=80&w=400&h=600&fit=crop", // Space/Universe
+                rating: 4.5, pages: 212,
+                summary: "A landmark volume in science writing by one of the great minds of our time, Stephen Hawking explores profound questions about the nature of the universe."
+            },
+            {
+                id: 6, title: "Harry Potter and the Philosopher's Stone", author: "J.K. Rowling", category: "Fantasy",
+                cover: "https://images.unsplash.com/photo-1549122728-f519709caa9c?q=80&w=400&h=600&fit=crop", // Magic/Castle feel
+                rating: 4.9, pages: 223,
+                summary: "An orphaned boy enrolls in a school of wizardry, where he learns the truth about himself, his family and the terrible evil that haunts the magical world."
+            },
+            {
+                id: 7, title: "The Hobbit", author: "J.R.R. Tolkien", category: "Fantasy",
+                cover: "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?q=80&w=400&h=600&fit=crop", // Mountains
+                rating: 4.8, pages: 310,
+                summary: "A great modern classic and the prelude to The Lord of the Rings. Bilbo Baggins is a hobbit who enjoys a comfortable, unambitious life, rarely traveling any farther than his pantry."
+            },
+            {
+                id: 8, title: "Pride and Prejudice", author: "Jane Austen", category: "Romance",
+                cover: "https://images.unsplash.com/photo-1544947950-fa07a98d237f?q=80&w=400&h=600&fit=crop", // Classic/Book/Elegant
+                rating: 4.6, pages: 279,
+                summary: "A classic novel of manners that follows the character development of Elizabeth Bennet, the dynamic protagonist of the book who learns about the repercussions of hasty judgments."
+            },
+            {
+                id: 9, title: "The Great Gatsby", author: "F. Scott Fitzgerald", category: "Fiction",
+                cover: "https://images.unsplash.com/photo-1566737236500-c8ac43014a67?q=80&w=400&h=600&fit=crop", // Luxury/Vintage/Party
+                rating: 4.4, pages: 180,
+                summary: "Set in the Jazz Age on Long Island, the novel depicts narrator Nick Carraway's interactions with mysterious millionaire Jay Gatsby and Gatsby's obsession to reunite with his former lover."
+            },
+            {
+                id: 10, title: "1984", author: "George Orwell", category: "Fiction", // Dystopian mapped to Fiction for simplicity in filter
+                cover: "https://images.unsplash.com/photo-1517409217646-6d63428c03c5?q=80&w=400&h=600&fit=crop", // Dark/CCTV/Futuristic
+                rating: 4.7, pages: 328,
+                summary: "Among the seminal texts of the 20th century, Nineteen Eighty-Four is a rare work that grows more haunting as its futuristic purgatory becomes more real."
+            },
+            {
+                id: 11, title: "Think and Grow Rich", author: "Napoleon Hill", category: "Business",
+                cover: "https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?q=80&w=400&h=600&fit=crop", // Success/Chart
+                rating: 4.5, pages: 238,
+                summary: "A personal development and self-help book. He claimed to be inspired by a suggestion from business magnate and later-philanthropist Andrew Carnegie."
+            },
+            {
+                id: 12, title: "Deep Work", author: "Cal Newport", category: "Self Help",
+                cover: "https://images.unsplash.com/photo-1516321497487-e288fb19713f?q=80&w=400&h=600&fit=crop", // Focus/Workspace
+                rating: 4.6, pages: 296,
+                summary: "Rules for focused success in a distracted world. Deep work is the ability to focus without distraction on a cognitively demanding task."
+            },
+            {
+                id: 13, title: "Clean Code", author: "Robert C. Martin", category: "Technology",
+                cover: "https://images.unsplash.com/photo-1555066931-4365d14bab8c?q=80&w=400&h=600&fit=crop", // Code/Screen
+                rating: 4.8, pages: 464,
+                summary: "Even bad code can function. But if code isn't clean, it can bring a development organization to its knees. Every year, countless hours and significant resources are lost."
+            },
+            {
+                id: 14, title: "Artificial Intelligence", author: "Stuart Russell", category: "Technology",
+                cover: "https://images.unsplash.com/photo-1677442136019-21780ecad995?q=80&w=400&h=600&fit=crop", // AI/Brain
+                rating: 4.5, pages: 1132,
+                summary: "The long-anticipated revision of this best-selling text offers the most comprehensive, up-to-date introduction to the theory and practice of artificial intelligence."
+            },
+            {
+                id: 15, title: "Sapiens", author: "Yuval Noah Harari", category: "History",
+                cover: "https://images.unsplash.com/photo-1501426026826-31c667bdf23d?q=80&w=400&h=600&fit=crop", // Evolution/Earth/Ancient
+                rating: 4.7, pages: 443,
+                summary: "A Brief History of Humankind. Harari spans the whole of human history, from the very first humans to walk the earth to the radical -- and sometimes devastating -- breakthroughs of the Cognitive, Agricultural and Scientific Revolutions."
+            },
+            {
+                id: 16, title: "Wings of Fire", author: "A.P.J. Abdul Kalam", category: "Biography",
+                cover: "https://images.unsplash.com/photo-1517976487492-5750f3195933?q=80&w=400&h=600&fit=crop", // Rocket/Aviation
+                rating: 4.9, pages: 180,
+                summary: "An autobiography of A P J Abdul Kalam, former President of India. It was written by Dr. Kalam and Arun Tiwari. Kalam examines his early life, effort, hardship, fortitude, luck and chance that eventually led him to lead Indian space research."
+            },
+            {
+                id: 17, title: "Ikigai", author: "Hector Garcia", category: "Self Help",
+                cover: "https://images.unsplash.com/photo-1528164344705-47542687000d?q=80&w=400&h=600&fit=crop", // Japanese style/cherry blossom
+                rating: 4.6, pages: 208,
+                summary: "The Japanese Secret to a Long and Happy Life. Bring meaning and joy to all your days with this internationally bestselling guide to the Japanese concept of ikigai."
+            },
+            {
+                id: 18, title: "The Psychology of Money", author: "Morgan Housel", category: "Business",
+                cover: "https://images.unsplash.com/photo-1610134444648-918ff02a9b40?q=80&w=400&h=600&fit=crop", // Coins/Money abstract
+                rating: 4.7, pages: 252,
+                summary: "Timeless lessons on wealth, greed, and happiness. Doing well with money isn't necessarily about what you know. It's about how you behave."
+            },
+            {
+                id: 19, title: "The Martian", author: "Andy Weir", category: "Science", // Sci-Fi
+                cover: "https://images.unsplash.com/photo-1614728894747-a83421e2b9c9?q=80&w=400&h=600&fit=crop", // Mars/Red planet
+                rating: 4.8, pages: 369,
+                summary: "Six days ago, astronaut Mark Watney became one of the first people to walk on Mars. Now, he's sure he'll be the first person to die there."
+            },
+            {
+                id: 20, title: "Dune", author: "Frank Herbert", category: "Science", // Sci-Fi
+                cover: "https://images.unsplash.com/photo-1547623641-82fbb83476e9?q=80&w=400&h=600&fit=crop", // Desert dunes
+                rating: 4.7, pages: 412,
+                summary: "Set on the desert planet Arrakis, Dune is the story of the boy Paul Atreides, heir to a noble family tasked with ruling an inhospitable world where the only thing of value is the 'spice' melange."
+            },
+            {
+                id: 21, title: "The Little Prince", author: "Antoine de Saint-Exupéry", category: "Fiction", // Children/Classic
+                cover: "https://images.unsplash.com/photo-1513628253939-010e64ac66cd?q=80&w=400&h=600&fit=crop", // Stars/Night sky
+                rating: 4.8, pages: 96,
+                summary: "Moral allegory and spiritual autobiography, The Little Prince is the most translated book in the French language. It tells the story of a child, the little prince, who travels the universe."
+            },
+            {
+                id: 22, title: "Becoming", author: "Michelle Obama", category: "Biography",
+                cover: "https://images.unsplash.com/photo-1507679799987-c73779587ccf?q=80&w=400&h=600&fit=crop", // Inspirational/Professional
+                rating: 4.8, pages: 426,
+                summary: "In a life filled with meaning and accomplishment, Michelle Obama has emerged as one of the most iconic and compelling women of our era."
+            },
+            {
+                id: 23, title: "The Fault in Our Stars", author: "John Green", category: "Romance",
+                cover: "https://images.unsplash.com/photo-1419242902214-272b3f66ee7a?q=80&w=400&h=600&fit=crop", // Stars/Night emotional
+                rating: 4.6, pages: 313,
+                summary: "Despite the tumor-shrinking medical miracle that has bought her a few years, Hazel has never been anything but terminal. But when Augustus Waters suddenly appears at Cancer Kid Support Group, Hazel's story is about to be completely rewritten."
+            },
+            {
+                id: 24, title: "The Power of Habit", author: "Charles Duhigg", category: "Self Help",
+                cover: "https://images.unsplash.com/photo-1484480974693-6ca0a78fb36b?q=80&w=400&h=600&fit=crop", // Steps/Growth
+                rating: 4.5, pages: 371,
+                summary: "Why we do what we do in life and business. A young woman walks into a laboratory. Over the past two years, she has transformed almost every aspect of her life."
+            },
+            {
+                id: 25, title: "Introduction to Algorithms", author: "Thomas H. Cormen", category: "Technology",
+                cover: "https://images.unsplash.com/photo-1516116216624-53e697fedbea?q=80&w=400&h=600&fit=crop", // Algorithms/Code graph
+                rating: 4.4, pages: 1312,
+                summary: "Some books on algorithms are rigorous but incomplete; others cover masses of material but lack rigor. Introduction to Algorithms uniquely combines rigor and comprehensiveness."
+            }
+        ];
+
+        // --- STATE VARIABLES ---
+        let currentSection = 'home';
+        let currentBookId = null;
+        let readerState = {
+            bookId: null,
+            currentPage: 1,
+            totalPages: 10, // Mocked total pages for the reader view
+            fontSize: 18,
+            isDarkMode: false,
+            bookmarks: JSON.parse(localStorage.getItem('readify_bookmarks')) || {}
+        };
+
+        // --- INITIALIZATION ---
+        document.addEventListener('DOMContentLoaded', () => {
+            initHeroSlider();
+            renderTrending();
+            renderAllBooks(booksData);
+            populateCategoryFilter();
+            renderCategoriesPage();
+            setupSearchListeners();
+            applyReaderTheme();
+        });
+
+        // --- NAVIGATION LOGIC ---
+        function navigate(sectionId, updateState = true) {
+            // Hide all sections
+            document.querySelectorAll('.page-section').forEach(sec => {
+                sec.classList.remove('active');
+            });
+            
+            // Show target section
+            const target = document.getElementById(sectionId);
+            if(target) {
+                target.classList.add('active');
+                currentSection = sectionId;
+                
+                // Manage Header/Footer visibility based on reader
+                const nav = document.querySelector('nav');
+                const footer = document.getElementById('main-footer');
+                
+                if (sectionId === 'reader') {
+                    nav.style.display = 'none';
+                    footer.style.display = 'none';
+                    document.body.classList.remove('bg-surface');
+                } else {
+                    nav.style.display = 'block';
+                    footer.style.display = 'block';
+                    document.body.classList.add('bg-surface');
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                }
+
+                // Reset search when going to books page
+                if(sectionId === 'books' && updateState) {
+                    document.getElementById('books-search').value = '';
+                    document.getElementById('category-filter').value = 'All';
+                    document.getElementById('books-page-title').innerText = "All Books";
+                    renderAllBooks(booksData);
+                }
+            }
+        }
+
+        function toggleMobileMenu() {
+            const menu = document.getElementById('mobile-menu');
+            menu.classList.toggle('hidden');
+        }
+
+        document.getElementById('mobile-menu-btn').addEventListener('click', toggleMobileMenu);
+
+        // --- HOME PAGE LOGIC ---
+        function initHeroSlider() {
+            const bgs = document.querySelectorAll('.hero-bg');
+            let current = 0;
+            setInterval(() => {
+                bgs[current].classList.remove('active');
+                current = (current + 1) % bgs.length;
+                bgs[current].classList.add('active');
+            }, 5000); // 5 seconds
+        }
+
+        function renderTrending() {
+            // Pick first 5 books for trending
+            const trending = booksData.slice(0, 5);
+            const container = document.getElementById('trending-grid');
+            container.innerHTML = trending.map(book => createBookCard(book)).join('');
+        }
+
+        function executeSearch() {
+            const query = document.getElementById('hero-search').value;
+            if(query.trim() !== '') {
+                navigate('books', false); // Navigate without resetting filter
+                document.getElementById('books-search').value = query;
+                document.getElementById('category-filter').value = 'All';
+                filterBooks();
+            }
+        }
+
+        // --- BOOKS PAGE LOGIC ---
+        function createBookCard(book) {
+            // Generate Stars
+            let stars = '';
+            const fullStars = Math.floor(book.rating);
+            for(let i=0; i<5; i++) {
+                if(i < fullStars) stars += '<i class="fa-solid fa-star"></i>';
+                else if(i === fullStars && book.rating % 1 !== 0) stars += '<i class="fa-solid fa-star-half-stroke"></i>';
+                else stars += '<i class="fa-regular fa-star text-gray-300"></i>';
+            }
+
+            return `
+                <div class="book-card bg-white rounded-xl overflow-hidden shadow-sm border border-gray-100 flex flex-col h-full cursor-pointer group" onclick="openDetails(${book.id})">
+                    <div class="relative pt-[150%] overflow-hidden bg-gray-100">
+                        <img src="${book.cover}" alt="${book.title}" class="absolute top-0 left-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-110">
+                        <div class="absolute top-2 right-2 bg-white/90 backdrop-blur text-xs font-bold px-2 py-1 rounded-md shadow text-dark">
+                            <i class="fa-solid fa-star text-yellow-400 mr-1"></i>${book.rating}
+                        </div>
+                    </div>
+                    <div class="p-4 flex flex-col flex-grow">
+                        <span class="text-xs font-semibold text-primary uppercase tracking-wider mb-1">${book.category}</span>
+                        <h3 class="font-bold text-dark leading-tight mb-1 line-clamp-2" title="${book.title}">${book.title}</h3>
+                        <p class="text-sm text-gray-500 mb-4 line-clamp-1">${book.author}</p>
+                        <div class="mt-auto">
+                            <button class="w-full bg-surface text-primary group-hover:bg-primary group-hover:text-white font-medium py-2 rounded-lg transition-colors text-sm">
+                                View Details
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderAllBooks(books) {
+            const container = document.getElementById('all-books-grid');
+            const noResults = document.getElementById('no-results');
+            
+            if(books.length === 0) {
+                container.innerHTML = '';
+                noResults.classList.remove('hidden');
+            } else {
+                noResults.classList.add('hidden');
+                container.innerHTML = books.map(book => createBookCard(book)).join('');
+            }
+        }
+
+        function populateCategoryFilter() {
+            const select = document.getElementById('category-filter');
+            categoriesList.forEach(cat => {
+                const option = document.createElement('option');
+                option.value = cat.name;
+                option.text = cat.name;
+                select.appendChild(option);
+            });
+        }
+
+        function setupSearchListeners() {
+            document.getElementById('books-search').addEventListener('input', filterBooks);
+            document.getElementById('category-filter').addEventListener('change', filterBooks);
+        }
+
+        function filterBooks() {
+            const query = document.getElementById('books-search').value.toLowerCase();
+            const category = document.getElementById('category-filter').value;
+            
+            let filtered = booksData;
+            
+            if(category !== 'All') {
+                filtered = filtered.filter(b => b.category === category);
+                document.getElementById('books-page-title').innerText = `${category} Books`;
+            } else {
+                document.getElementById('books-page-title').innerText = "All Books";
+            }
+
+            if(query) {
+                filtered = filtered.filter(b => 
+                    b.title.toLowerCase().includes(query) || 
+                    b.author.toLowerCase().includes(query)
+                );
+            }
+
+            renderAllBooks(filtered);
+        }
+
+        // --- BOOK DETAILS LOGIC ---
+        function openDetails(id) {
+            const book = booksData.find(b => b.id === id);
+            if(!book) return;
+
+            currentBookId = id;
+
+            document.getElementById('detail-cover').src = book.cover;
+            document.getElementById('detail-category').innerText = book.category;
+            document.getElementById('detail-title').innerText = book.title;
+            document.getElementById('detail-author').innerText = book.author;
+            document.getElementById('detail-summary').innerText = book.summary;
+            document.getElementById('detail-pages-count').innerText = book.pages;
+            
+            // Rating stars
+            let stars = '';
+            const fullStars = Math.floor(book.rating);
+            for(let i=0; i<5; i++) {
+                if(i < fullStars) stars += '<i class="fa-solid fa-star"></i>';
+                else if(i === fullStars && book.rating % 1 !== 0) stars += '<i class="fa-solid fa-star-half-stroke"></i>';
+                else stars += '<i class="fa-regular fa-star text-gray-300"></i>';
+            }
+            document.getElementById('detail-rating').innerHTML = stars + `<span class="ml-2 text-gray-600 font-medium">${book.rating}</span>`;
+
+            // Setup Start Reading button
+            document.getElementById('start-reading-btn').onclick = () => openReader(id);
+
+            navigate('details');
+        }
+
+        // --- CATEGORIES PAGE LOGIC ---
+        function renderCategoriesPage() {
+            const container = document.getElementById('categories-grid');
+            container.innerHTML = categoriesList.map(cat => {
+                // Count books in this category
+                const count = booksData.filter(b => b.category === cat.name).length;
+                return `
+                    <div onclick="browseCategory('${cat.name}')" class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 cursor-pointer hover:shadow-md hover:border-primary transition-all text-center group transform hover:-translate-y-1">
+                        <div class="w-16 h-16 mx-auto bg-blue-50 text-primary rounded-full flex items-center justify-center mb-4 group-hover:bg-primary group-hover:text-white transition-colors">
+                            <i class="fa-solid ${cat.icon} text-2xl"></i>
+                        </div>
+                        <h3 class="font-bold text-lg text-dark mb-1">${cat.name}</h3>
+                        <p class="text-sm text-gray-500">${count} Books</p>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function browseCategory(categoryName) {
+            navigate('books', false);
+            document.getElementById('category-filter').value = categoryName;
+            document.getElementById('books-search').value = '';
+            filterBooks();
+        }
+
+        // --- ONLINE READER LOGIC ---
+        function openReader(id) {
+            const book = booksData.find(b => b.id === id);
+            if(!book) return;
+
+            readerState.bookId = id;
+            
+            // Load bookmark if exists, else start at page 1
+            if(readerState.bookmarks[id]) {
+                readerState.currentPage = readerState.bookmarks[id];
+            } else {
+                readerState.currentPage = 1;
+            }
+
+            document.getElementById('reader-title').innerText = book.title;
+            
+            updateReaderView();
+            checkBookmarkStatus();
+            navigate('reader');
+        }
+
+        function exitReader() {
+            navigate('details');
+        }
+
+        function generateDummyContent(bookTitle, pageNum) {
+            // Generate some plausible looking dummy text that includes the book title
+            const paragraphs = [
+                `Chapter ${pageNum}`,
+                `The morning sun cast a pale glow over the horizon as the events of ${bookTitle} continued to unfold. It was a time of great uncertainty, yet there was an undeniable sense of purpose in the air. The protagonist looked out into the distance, contemplating the journey ahead.`,
+                `"We cannot change the wind, but we can direct the sails," a wise voice had once said. These words echoed in the silence of the room. Every decision made now would shape the future described in the annals of ${bookTitle}.`,
+                `Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.`,
+                `Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.`
+            ];
+
+            // Varing content based on page number to make it look different
+            if(pageNum % 2 === 0) {
+                paragraphs.reverse();
+                paragraphs[4] = `Chapter ${pageNum}`; // fix chapter title pos
+            }
+
+            return paragraphs.map((p, i) => {
+                if(i === 0) return `<h2 class="text-2xl font-bold mb-6 text-center">${p}</h2>`;
+                return `<p class="mb-6">${p}</p>`;
+            }).join('');
+        }
+
+        function updateReaderView() {
+            const contentArea = document.getElementById('reader-content');
+            const book = booksData.find(b => b.id === readerState.bookId);
+            
+            // Set font size
+            contentArea.style.fontSize = `${readerState.fontSize}px`;
+            
+            // Inject content
+            contentArea.innerHTML = generateDummyContent(book.title, readerState.currentPage);
+
+            // Update Pagination indicators
+            document.getElementById('current-page').innerText = readerState.currentPage;
+            document.getElementById('total-pages').innerText = readerState.totalPages;
+            
+            // Update Progress bar
+            const progress = (readerState.currentPage / readerState.totalPages) * 100;
+            document.getElementById('reader-progress').style.width = `${progress}%`;
+
+            // Update buttons state
+            document.getElementById('btn-prev').disabled = readerState.currentPage === 1;
+            document.getElementById('btn-next').disabled = readerState.currentPage === readerState.totalPages;
+
+            // Scroll to top of reader
+            document.getElementById('reader-scroll-area').scrollTop = 0;
+            
+            // Auto-save bookmark
+            saveBookmark(readerState.currentPage);
+        }
+
+        function changePage(delta) {
+            const newPage = readerState.currentPage + delta;
+            if (newPage >= 1 && newPage <= readerState.totalPages) {
+                readerState.currentPage = newPage;
+                updateReaderView();
+                checkBookmarkStatus();
+            }
+        }
+
+        function adjustFontSize(delta) {
+            // Limit font size between 14px and 30px
+            const newSize = readerState.fontSize + (delta * 2);
+            if (newSize >= 14 && newSize <= 30) {
+                readerState.fontSize = newSize;
+                document.getElementById('reader-content').style.fontSize = `${readerState.fontSize}px`;
+            }
+        }
+
+        function toggleDarkMode() {
+            readerState.isDarkMode = !readerState.isDarkMode;
+            applyReaderTheme();
+        }
+
+        function applyReaderTheme() {
+            const readerSection = document.getElementById('reader');
+            const icon = document.getElementById('dark-mode-icon');
+            
+            if (readerState.isDarkMode) {
+                readerSection.classList.add('reader-dark');
+                icon.classList.remove('fa-moon');
+                icon.classList.add('fa-sun');
+            } else {
+                readerSection.classList.remove('reader-dark');
+                icon.classList.remove('fa-sun');
+                icon.classList.add('fa-moon');
+            }
+        }
+
+        function toggleBookmark() {
+            const id = readerState.bookId;
+            // If already bookmarked exactly on this page, remove it
+            if(readerState.bookmarks[id] === readerState.currentPage) {
+                delete readerState.bookmarks[id];
+            } else {
+                // Otherwise save current page
+                saveBookmark(readerState.currentPage);
+            }
+            checkBookmarkStatus();
+        }
+
+        function saveBookmark(page) {
+            if(!readerState.bookId) return;
+            readerState.bookmarks[readerState.bookId] = page;
+            localStorage.setItem('readify_bookmarks', JSON.stringify(readerState.bookmarks));
+        }
+
+        function checkBookmarkStatus() {
+            const icon = document.getElementById('bookmark-icon');
+            if (readerState.bookmarks[readerState.bookId] === readerState.currentPage) {
+                icon.classList.remove('fa-regular');
+                icon.classList.add('fa-solid');
+                icon.classList.add('text-primary');
+            } else {
+                icon.classList.remove('fa-solid');
+                icon.classList.remove('text-primary');
+                icon.classList.add('fa-regular');
+            }
+        }
+
+        // --- CONTACT FORM LOGIC ---
+        function handleContactSubmit(e) {
+            e.preventDefault();
+            // In a real app, send data to backend here.
+            
+            // Show success message
+            const successDiv = document.getElementById('contact-success');
+            successDiv.classList.remove('hidden');
+            
+            // Reset form
+            e.target.reset();
+            
+            // Hide message after 3 seconds
+            setTimeout(() => {
+                successDiv.classList.add('hidden');
+            }, 3000);
+        }
+
+    </script>
+</body>
+</html>
